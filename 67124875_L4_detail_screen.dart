@@ -19,9 +19,7 @@ class _DetailScreenState extends State<DetailScreen> {
   void initState() {
     super.initState();
     debugPrint('Detail: initState');
-    _app = AppLifecycleListener(
-      onPause: () => debugPrint('App: paused'),
-    );
+    _app = AppLifecycleListener(onPause: () => debugPrint('App: paused'));
   }
 
   @override
@@ -39,10 +37,7 @@ class _DetailScreenState extends State<DetailScreen> {
     return Scaffold(
       appBar: AppBar(title: Text('${task.title} · 67124875')),
       body: Center(
-        child: FilledButton(
-          onPressed: _done,
-          child: const Text('Mark done'),
-        ),
+        child: FilledButton(onPressed: _done, child: const Text('Mark done')),
       ),
     );
   }

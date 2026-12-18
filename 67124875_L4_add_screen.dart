@@ -10,21 +10,15 @@ class AddScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(title: const Text('Add · 67124875')),
-      body: Padding(
-        padding: const EdgeInsets.all(16),
-        child: TextField(
-          autofocus: true,
-          textInputAction: TextInputAction.done,
-          decoration: const InputDecoration(
-            labelText: 'Task title',
-            border: OutlineInputBorder(),
-          ),
-          onSubmitted: (text) {
-            final title = text.trim();
-            if (title.isEmpty) return;
-            Navigator.pop(context, Task(title));
-          },
-        ),
+      body: TextField(
+        autofocus: true,
+        textInputAction: TextInputAction.done,
+        decoration: const InputDecoration(),
+        onSubmitted: (text) {
+          final title = text.trim();
+          if (title.isEmpty) return;
+          Navigator.pop(context, Task(title));
+        },
       ),
     );
   }

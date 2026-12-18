@@ -31,132 +31,123 @@ void setLifecycle(WidgetTester tester, List<AppLifecycleState> states) {
 }
 
 void main() {
-  testWidgets(
-    'Start: Home shows "Lab L4" and the sample task',
-    (tester) async {
+  testWidgets('Start: Home shows "Lab L4" and the sample task', (tester) async {
+    await pumpApp(tester);
+
+    expect(find.textContaining('Lab L4'), findsOneWidget);
+    expect(find.text('Read T4 notes'), findsOneWidget);
+    expect(find.text('Buy milk'), findsOneWidget);
+    expect(find.text('Practice Navigator.pop'), findsOneWidget);
+  });
+
+  testWidgets('Normal: + then "Lab report" then Enter adds an Open row', (
+    tester,
+  ) async {
+    await pumpApp(tester);
+
+    await addTask(tester, 'Lab report');
+
+    expect(find.byType(AddScreen), findsNothing); // back on Home
+    expect(find.text('Lab report'), findsOneWidget);
+    expect(find.text('Open'), findsNWidgets(3));
+    expect(find.byType(ListTile), findsNWidgets(4));
+  });
+
+  testWidgets('Boundary: only spaces then Enter stays on Add, adds nothing', (
+    tester,
+  ) async {
+    await pumpApp(tester);
+
+    await addTask(tester, '   ');
+
+    expect(find.byType(AddScreen), findsOneWidget); // still on Add
+
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    expect(find.byType(ListTile), findsNWidgets(3));
+  });
+
+  testWidgets('Failure: back arrow with nothing typed leaves list unchanged', (
+    tester,
+  ) async {
+    await pumpApp(tester);
+
+    await tester.tap(find.byIcon(Icons.add));
+    await tester.pumpAndSettle();
+    await tester.pageBack(); // pops with null
+    await tester.pumpAndSettle();
+
+    expect(tester.takeException(), isNull); // no crash
+    expect(find.byType(AddScreen), findsNothing);
+    expect(find.byType(ListTile), findsNWidgets(3));
+    expect(find.text('Read T4 notes'), findsOneWidget);
+  });
+
+  testWidgets('Normal: tap a row then Mark done shows Done', (tester) async {
+    await pumpApp(tester);
+
+    await tester.tap(find.text('Buy milk'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Mark done'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Done'), findsNWidgets(2));
+    expect(find.text('Open'), findsOneWidget);
+  });
+
+  testWidgets('Failure: back from Detail leaves the task Open', (tester) async {
+    await pumpApp(tester);
+
+    await tester.tap(find.text('Buy milk'));
+    await tester.pumpAndSettle();
+    await tester.pageBack(); // pops with null, not true
+    await tester.pumpAndSettle();
+
+    expect(find.text('Open'), findsNWidgets(2));
+    expect(find.text('Done'), findsOneWidget);
+  });
+
+  testWidgets('Lifecycle: log reads initState, paused, dispose', (
+    tester,
+  ) async {
+    final log = <String>[];
+    final original = debugPrint;
+    debugPrint = (String? message, {int? wrapWidth}) {
+      if (message != null) log.add(message);
+    };
+    try {
+      setLifecycle(tester, [AppLifecycleState.resumed]);
       await pumpApp(tester);
 
-      expect(find.textContaining('Lab L4'), findsOneWidget);
-      expect(find.text('Read T4 notes'), findsOneWidget);
-    },
-  );
+      // Open a row.
+      await tester.tap(find.text('Buy milk'));
+      await tester.pumpAndSettle();
 
-  testWidgets(
-    'Normal: + then "Lab report" then Enter adds an Open row',
-    (tester) async {
-      await pumpApp(tester);
+      // Press Home (app to background), then reopen the app.
+      setLifecycle(tester, [
+        AppLifecycleState.inactive,
+        AppLifecycleState.hidden,
+        AppLifecycleState.paused,
+      ]);
+      setLifecycle(tester, [
+        AppLifecycleState.hidden,
+        AppLifecycleState.inactive,
+        AppLifecycleState.resumed,
+      ]);
+      await tester.pump();
 
-      await addTask(tester, 'Lab report');
-
-      expect(find.byType(AddScreen), findsNothing); // back on Home
-      expect(find.text('Lab report'), findsOneWidget);
-      expect(find.text('Open'), findsNWidgets(2));
-      expect(find.byType(ListTile), findsNWidgets(2));
-    },
-  );
-
-  testWidgets(
-    'Boundary: only spaces then Enter stays on Add, adds nothing',
-    (tester) async {
-      await pumpApp(tester);
-
-      await addTask(tester, '   ');
-
-      expect(find.byType(AddScreen), findsOneWidget); // still on Add
-
+      // Go back.
       await tester.pageBack();
       await tester.pumpAndSettle();
-      expect(find.byType(ListTile), findsOneWidget);
-    },
-  );
+    } finally {
+      debugPrint = original; // restore before the test ends
+    }
 
-  testWidgets(
-    'Failure: back arrow with nothing typed leaves list unchanged',
-    (tester) async {
-      await pumpApp(tester);
-
-      await tester.tap(find.byIcon(Icons.add));
-      await tester.pumpAndSettle();
-      await tester.pageBack(); // pops with null
-      await tester.pumpAndSettle();
-
-      expect(tester.takeException(), isNull); // no crash
-      expect(find.byType(AddScreen), findsNothing);
-      expect(find.byType(ListTile), findsOneWidget);
-      expect(find.text('Read T4 notes'), findsOneWidget);
-    },
-  );
-
-  testWidgets(
-    'Normal: tap a row then Mark done shows Done',
-    (tester) async {
-      await pumpApp(tester);
-
-      await tester.tap(find.text('Read T4 notes'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Mark done'));
-      await tester.pumpAndSettle();
-
-      expect(find.text('Done'), findsOneWidget);
-      expect(find.text('Open'), findsOneWidget);
-    },
-  );
-
-  testWidgets(
-    'Failure: back from Detail leaves the task Open',
-    (tester) async {
-      await pumpApp(tester);
-
-      await tester.tap(find.text('Read T4 notes'));
-      await tester.pumpAndSettle();
-      await tester.pageBack(); // pops with null, not true
-      await tester.pumpAndSettle();
-
-      expect(find.text('Open'), findsOneWidget);
-      expect(find.text('Done'), findsNothing);
-    },
-  );
-
-  testWidgets(
-    'Lifecycle: log reads initState, paused, dispose',
-    (tester) async {
-      final log = <String>[];
-      final original = debugPrint;
-      debugPrint = (String? message, {int? wrapWidth}) {
-        if (message != null) log.add(message);
-      };
-      try {
-        setLifecycle(tester, [AppLifecycleState.resumed]);
-        await pumpApp(tester);
-
-        // Open a row.
-        await tester.tap(find.text('Read T4 notes'));
-        await tester.pumpAndSettle();
-
-        // Press Home (app to background), then reopen the app.
-        setLifecycle(tester, [
-          AppLifecycleState.inactive,
-          AppLifecycleState.hidden,
-          AppLifecycleState.paused,
-        ]);
-        setLifecycle(tester, [
-          AppLifecycleState.hidden,
-          AppLifecycleState.inactive,
-          AppLifecycleState.resumed,
-        ]);
-        await tester.pump();
-
-        // Go back.
-        await tester.pageBack();
-        await tester.pumpAndSettle();
-      } finally {
-        debugPrint = original; // restore before the test ends
-      }
-
-      expect(
-        log.where((m) => m.startsWith('Detail:') || m.startsWith('App:')).toList(),
-        ['Detail: initState', 'App: paused', 'Detail: dispose'],
-      );
-    },
-  );
+    expect(
+      log
+          .where((m) => m.startsWith('Detail:') || m.startsWith('App:'))
+          .toList(),
+      ['Detail: initState', 'App: paused', 'Detail: dispose'],
+    );
+  });
 }
